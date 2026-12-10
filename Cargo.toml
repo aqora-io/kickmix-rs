@@ -6,6 +6,7 @@ resolver = "3"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
+repository = "https://github.com/aqora-io/kickmix-rs"
 
 [workspace.dependencies]
 kickmix = { path = "kickmix", version = "0.1.0" }

@@ -13,6 +13,27 @@ fn collect_cc(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 fn main() {
+    let upstream = fs::read_to_string("vendor/UPSTREAM").unwrap();
+    let mut lines = upstream.lines();
+    println!(
+        "cargo:rustc-env=KICKMIX_UPSTREAM_TAG={}",
+        lines.next().unwrap()
+    );
+    println!(
+        "cargo:rustc-env=KICKMIX_UPSTREAM_COMMIT={}",
+        lines.next().unwrap()
+    );
+
+    println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed=vendor");
+    println!("cargo:rerun-if-env-changed=DOCS_RS");
+
+    // docs.rs only documents the crates, which needs no C++, so its compiler
+    // does not have to be able to build kickmix.
+    if std::env::var_os("DOCS_RS").is_some() {
+        return;
+    }
+
     let mut sources = Vec::new();
     collect_cc(Path::new("vendor/kickmix"), &mut sources);
     sources.sort();
@@ -28,18 +49,4 @@ fn main() {
         .flag("-fno-strict-aliasing")
         .warnings(false)
         .compile("kickmix_sys");
-
-    let upstream = fs::read_to_string("vendor/UPSTREAM").unwrap();
-    let mut lines = upstream.lines();
-    println!(
-        "cargo:rustc-env=KICKMIX_UPSTREAM_TAG={}",
-        lines.next().unwrap()
-    );
-    println!(
-        "cargo:rustc-env=KICKMIX_UPSTREAM_COMMIT={}",
-        lines.next().unwrap()
-    );
-
-    println!("cargo:rerun-if-changed=src");
-    println!("cargo:rerun-if-changed=vendor");
 }

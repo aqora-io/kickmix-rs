@@ -10,6 +10,7 @@ include = ["/build.rs", "/src", "/vendor", "/README.md", "/LICENSE"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 cxx = "1"
