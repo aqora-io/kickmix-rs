@@ -10,6 +10,17 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = ["sim"]
+# The fuzz loop and its simulator. Without it the crate is the verifier
+# interface alone, which builds for targets kickmix does not, such as
+# WebAssembly.
+sim = ["dep:kickmix", "dep:sha2"]
+
 [dependencies]
-kickmix.workspace = true
-sha2 = "0.11"
+kickmix = { workspace = true, optional = true }
+sha2 = { version = "0.11", optional = true }
+
+[[test]]
+name = "fuzz"
+required-features = ["sim"]

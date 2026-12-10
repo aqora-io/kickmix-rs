@@ -110,6 +110,10 @@ So a range of shots can be split at any multiple of 256, run in pieces, and the 
 
 The build is an input too: the same seed gives other measurement outcomes when the C++ is compiled with another 256-bit word. `kickmix::build_info` reports which one is in use.
 
+## Features
+
+- **`sim`** (default): the fuzz loop and its simulator. Without it the crate is the [`Verifier`] interface and its [`Layout`] alone, which also build for targets kickmix does not, such as WebAssembly.
+
 ## License
 
 Apache-2.0.
