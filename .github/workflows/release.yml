@@ -1,0 +1,78 @@
+name: release
+
+# Pushing a tag `vX.Y.Z` publishes version X.Y.Z of the three crates to
+# crates.io, then creates a GitHub Release. crates.io is set up to trust this
+# workflow file (trusted publishing), so no token is stored.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the crates' version and the changelog
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          # `kickmix-sys` carries the upstream version after a `+`.
+          if ! cargo metadata --no-deps --format-version 1 |
+            jq -e --arg v "$version" 'all(.packages[]; .version | split("+")[0] == $v)' > /dev/null; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the version of every crate"
+            exit 1
+          fi
+          if ! grep -qx "## $version" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section"
+            exit 1
+          fi
+
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  crates:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      # In dependency order. A version that is already on crates.io is
+      # skipped, so a release that stopped halfway can be run again.
+      - name: Publish the crates
+        run: |
+          for crate in kickmix-sys kickmix kickmix-fuzz; do
+            version=$(cargo metadata --no-deps --format-version 1 |
+              jq -r --arg c "$crate" '.packages[] | select(.name == $c) | .version')
+            if curl -fsS "https://index.crates.io/ki/ck/$crate" | grep -qF "\"vers\":\"$version\""; then
+              echo "$crate $version is already on crates.io"
+            else
+              cargo publish -p "$crate"
+            fi
+          done
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  github-release:
+    needs: crates
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the release, with the version's changelog section as notes
+        run: |
+          awk -v h="## ${GITHUB_REF_NAME#v}" '$0 == h {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

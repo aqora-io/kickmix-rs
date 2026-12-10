@@ -30,6 +30,16 @@ scripts/vendor.sh v1.0.0-kickmix
 
 Then update the `+<upstream version>` part of `kickmix-sys`'s version and run the tests. `kickmix`'s `OpKind` and `OpStats` are ported from upstream by hand, so check them against a new tag's operation table.
 
+## Releasing
+
+The three crates are released together, at one version:
+
+1. Set the version in `sys/Cargo.toml` (keeping its `+<upstream version>`), `kickmix/Cargo.toml` and `fuzz/Cargo.toml`, and in `[workspace.dependencies]`.
+2. Add a `## X.Y.Z` section to `CHANGELOG.md`.
+3. Push the tag `vX.Y.Z`.
+
+The [release workflow](.github/workflows/release.yml) checks the tag against the versions and the changelog, runs CI, publishes to crates.io with trusted publishing and creates a GitHub Release.
+
 ## Known limits
 
 - **Untrusted circuits can exhaust memory.** kickmix sizes its allocations from what a file declares. See [Untrusted circuits](kickmix/README.md#untrusted-circuits).
