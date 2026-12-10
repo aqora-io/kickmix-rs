@@ -1,0 +1,56 @@
+# The 8-qubit increment with ancilla qubits from upstream's kickmix_format.md.
+
+# The 8 qubit register to increment
+APPEND_TO_REGISTER q0 r0
+APPEND_TO_REGISTER q1 r0
+APPEND_TO_REGISTER q2 r0
+APPEND_TO_REGISTER q3 r0
+APPEND_TO_REGISTER q4 r0
+APPEND_TO_REGISTER q5 r0
+APPEND_TO_REGISTER q6 r0
+APPEND_TO_REGISTER q7 r0
+REGISTER r0 "target"
+
+# Note: qubits q12 through q16 are used as workspace
+
+# Compute prefix ANDs into q12..q16.
+R q12
+CCX q0 q1 q12
+R q13
+CCX q2 q12 q13
+R q14
+CCX q3 q13 q14
+R q15
+CCX q4 q14 q15
+R q16
+CCX q5 q15 q16
+
+# Flips q7 if q0..q6 were all ON.
+CCX q16 q6 q7
+
+# Flips q6 if q0..q5 were all ON.
+CX q16 q6
+# Measurement based uncomputation of q16.
+HMR q16 b0
+CZ q5 q15 if b0
+
+# Flips q5 if q0..q4 were all ON.
+CX q15 q5
+# Measurement based uncomputation of q15.
+HMR q15 b0
+CZ q4 q14 if b0
+
+CX q14 q4
+HMR q14 b0
+CZ q3 q13 if b0
+
+CX q13 q3
+HMR q13 b0
+CZ q2 q12 if b0
+
+CX q12 q2
+HMR q12 b0
+CZ q0 q1 if b0
+
+CX q0 q1
+X q0

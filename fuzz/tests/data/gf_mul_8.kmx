@@ -1,0 +1,312 @@
+# GF(2^8) multiplier: C ^= A*B, with A and B restored.
+# Field modulus: 0x11d (x^8 + x^4 + x^3 + x^2 + 1). Bit k of a register is the
+# coefficient of x^k.
+#
+# Generated once with the Python package (kickmix 1.0.0 from PyPI):
+#
+#     b = km.CircuitBuilder()
+#     A = b.create_quantum_register(8, "A")
+#     B = b.create_quantum_register(8, "B")
+#     C = b.create_quantum_register(8, "C")
+#     b.ixor_gf2_mul(A, B, target=C, field=km.GF2Field(8))
+#     b.finish_circuit().to_file(out, format="kmx")
+
+APPEND_TO_REGISTER q0 r0
+APPEND_TO_REGISTER q1 r0
+APPEND_TO_REGISTER q2 r0
+APPEND_TO_REGISTER q3 r0
+APPEND_TO_REGISTER q4 r0
+APPEND_TO_REGISTER q5 r0
+APPEND_TO_REGISTER q6 r0
+APPEND_TO_REGISTER q7 r0
+REGISTER r0 "A"
+APPEND_TO_REGISTER q8 r1
+APPEND_TO_REGISTER q9 r1
+APPEND_TO_REGISTER q10 r1
+APPEND_TO_REGISTER q11 r1
+APPEND_TO_REGISTER q12 r1
+APPEND_TO_REGISTER q13 r1
+APPEND_TO_REGISTER q14 r1
+APPEND_TO_REGISTER q15 r1
+REGISTER r1 "B"
+APPEND_TO_REGISTER q16 r2
+APPEND_TO_REGISTER q17 r2
+APPEND_TO_REGISTER q18 r2
+APPEND_TO_REGISTER q19 r2
+APPEND_TO_REGISTER q20 r2
+APPEND_TO_REGISTER q21 r2
+APPEND_TO_REGISTER q22 r2
+APPEND_TO_REGISTER q23 r2
+REGISTER r2 "C"
+INFO_TAG "@enter:gf_mul"
+INFO_TAG "@enter:gf_idiv_x"
+CX q16 q18
+CX q16 q19
+CX q16 q20
+CX q17 q19
+CX q17 q20
+CX q17 q21
+CX q18 q20
+CX q18 q21
+CX q18 q22
+CX q19 q21
+CX q19 q22
+CX q19 q23
+SWAP q16 q20
+SWAP q17 q21
+SWAP q18 q22
+SWAP q19 q23
+INFO_TAG "@exit:gf_idiv_x"
+CX q4 q0
+CX q5 q1
+CX q6 q2
+CX q7 q3
+CX q12 q8
+CX q13 q9
+CX q14 q10
+CX q15 q11
+CX q20 q18
+CX q18 q16
+CX q19 q17
+CX q19 q18
+CCX q0 q8 q19
+CX q19 q18
+CX q20 q19
+CCX q1 q9 q20
+CX q20 q19
+CX q1 q0
+CX q9 q8
+CCX q0 q8 q19
+CX q9 q8
+CX q1 q0
+CX q18 q16
+CX q19 q17
+CX q20 q18
+CX q22 q20
+CX q20 q18
+CX q21 q19
+CX q21 q20
+CCX q2 q10 q21
+CX q21 q20
+CX q22 q21
+CCX q3 q11 q22
+CX q22 q21
+CX q3 q2
+CX q11 q10
+CCX q2 q10 q21
+CX q11 q10
+CX q3 q2
+CX q20 q18
+CX q21 q19
+CX q22 q20
+CX q2 q0
+CX q3 q1
+CX q10 q8
+CX q11 q9
+CX q19 q18
+CCX q0 q8 q19
+CX q19 q18
+CX q20 q19
+CCX q1 q9 q20
+CX q20 q19
+CX q1 q0
+CX q9 q8
+CCX q0 q8 q19
+CX q9 q8
+CX q1 q0
+CX q10 q8
+CX q11 q9
+CX q2 q0
+CX q3 q1
+CX q12 q8
+CX q13 q9
+CX q14 q10
+CX q15 q11
+CX q4 q0
+CX q5 q1
+CX q6 q2
+CX q7 q3
+INFO_TAG "@enter:gf_idiv_classical"
+INFO_TAG "@enter:linear_map"
+CX q19 q16
+CX q20 q16
+CX q21 q16
+CX q23 q16
+CX q18 q17
+CX q19 q17
+CX q21 q17
+CX q23 q17
+CX q19 q18
+CX q20 q18
+CX q22 q18
+CX q23 q18
+CX q20 q19
+CX q21 q19
+CX q23 q19
+CX q21 q20
+CX q22 q20
+CX q22 q21
+CX q17 q22
+CX q16 q21
+CX q17 q21
+CX q16 q20
+CX q17 q20
+CX q18 q20
+CX q16 q19
+CX q18 q19
+SWAP q16 q18
+SWAP q17 q18
+SWAP q19 q23
+SWAP q20 q23
+SWAP q21 q23
+SWAP q22 q23
+INFO_TAG "@exit:linear_map"
+INFO_TAG "@exit:gf_idiv_classical"
+CX q20 q18
+CX q18 q16
+CX q19 q17
+CX q19 q18
+CCX q4 q12 q19
+CX q19 q18
+CX q20 q19
+CCX q5 q13 q20
+CX q20 q19
+CX q5 q4
+CX q13 q12
+CCX q4 q12 q19
+CX q13 q12
+CX q5 q4
+CX q18 q16
+CX q19 q17
+CX q20 q18
+CX q22 q20
+CX q20 q18
+CX q21 q19
+CX q21 q20
+CCX q6 q14 q21
+CX q21 q20
+CX q22 q21
+CCX q7 q15 q22
+CX q22 q21
+CX q7 q6
+CX q15 q14
+CCX q6 q14 q21
+CX q15 q14
+CX q7 q6
+CX q20 q18
+CX q21 q19
+CX q22 q20
+CX q6 q4
+CX q7 q5
+CX q14 q12
+CX q15 q13
+CX q19 q18
+CCX q4 q12 q19
+CX q19 q18
+CX q20 q19
+CCX q5 q13 q20
+CX q20 q19
+CX q5 q4
+CX q13 q12
+CCX q4 q12 q19
+CX q13 q12
+CX q5 q4
+CX q14 q12
+CX q15 q13
+CX q6 q4
+CX q7 q5
+INFO_TAG "@enter:gf_imul_x"
+CX q23 q17
+CX q23 q18
+CX q23 q19
+CX q22 q16
+CX q22 q17
+CX q22 q18
+CX q21 q23
+CX q21 q16
+CX q21 q17
+CX q20 q22
+CX q20 q23
+CX q20 q16
+SWAP q16 q20
+SWAP q17 q21
+SWAP q18 q22
+SWAP q19 q23
+INFO_TAG "@exit:gf_imul_x"
+CX q20 q18
+CX q18 q16
+CX q19 q17
+CX q19 q18
+CCX q0 q8 q19
+CX q19 q18
+CX q20 q19
+CCX q1 q9 q20
+CX q20 q19
+CX q1 q0
+CX q9 q8
+CCX q0 q8 q19
+CX q9 q8
+CX q1 q0
+CX q18 q16
+CX q19 q17
+CX q20 q18
+CX q22 q20
+CX q20 q18
+CX q21 q19
+CX q21 q20
+CCX q2 q10 q21
+CX q21 q20
+CX q22 q21
+CCX q3 q11 q22
+CX q22 q21
+CX q3 q2
+CX q11 q10
+CCX q2 q10 q21
+CX q11 q10
+CX q3 q2
+CX q20 q18
+CX q21 q19
+CX q22 q20
+CX q2 q0
+CX q3 q1
+CX q10 q8
+CX q11 q9
+CX q19 q18
+CCX q0 q8 q19
+CX q19 q18
+CX q20 q19
+CCX q1 q9 q20
+CX q20 q19
+CX q1 q0
+CX q9 q8
+CCX q0 q8 q19
+CX q9 q8
+CX q1 q0
+CX q10 q8
+CX q11 q9
+CX q2 q0
+CX q3 q1
+INFO_TAG "@enter:gf_imul_classical"
+INFO_TAG "@enter:linear_map"
+CX q20 q16
+CX q21 q17
+CX q20 q18
+CX q22 q18
+CX q20 q19
+CX q21 q19
+CX q23 q19
+CX q21 q20
+CX q22 q20
+CX q22 q21
+CX q23 q21
+CX q19 q23
+CX q20 q23
+CX q22 q23
+CX q18 q22
+CX q20 q22
+CX q21 q22
+CX q17 q21
+CX q16 q20
+INFO_TAG "@exit:linear_map"
+INFO_TAG "@exit:gf_imul_classical"
+INFO_TAG "@exit:gf_mul"

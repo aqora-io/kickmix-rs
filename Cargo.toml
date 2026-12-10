@@ -1,0 +1,12 @@
+[workspace]
+members = ["sys", "kickmix", "fuzz"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+kickmix = { path = "kickmix", version = "0.1.0" }
+kickmix-sys = { path = "sys", version = "0.1.0" }

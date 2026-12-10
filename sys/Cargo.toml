@@ -1,0 +1,18 @@
+[package]
+name = "kickmix-sys"
+description = "Raw bindings to kickmix, Qualtran's simulator for reversible circuits with phases and measurements, with its C++ source bundled"
+keywords = ["quantum", "simulator", "qualtran", "ffi"]
+categories = ["external-ffi-bindings", "science"]
+readme = "README.md"
+version = "0.1.0+1.0.0"
+links = "kickmix"
+include = ["/build.rs", "/src", "/vendor", "/README.md", "/LICENSE"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+cxx = "1"
+
+[build-dependencies]
+cxx-build = { version = "1", features = ["parallel"] }

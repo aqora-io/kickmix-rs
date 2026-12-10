@@ -1,0 +1,14 @@
+[package]
+name = "kickmix-fuzz"
+description = "A fuzz loop that checks kickmix circuits against a verifier: sampled inputs, outputs, phases, clean scratch and executed-operation counts"
+keywords = ["quantum", "simulator", "qualtran", "fuzzing", "verification"]
+categories = ["science", "simulation"]
+readme = "README.md"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kickmix.workspace = true
+sha2 = "0.11"

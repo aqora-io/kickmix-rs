@@ -1,0 +1,13 @@
+[package]
+name = "kickmix"
+description = "Load, cost and simulate kickmix circuits: reversible logic, phase gates and measurement-based uncomputation"
+keywords = ["quantum", "simulator", "qualtran", "circuit"]
+categories = ["api-bindings", "science", "simulation"]
+readme = "README.md"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kickmix-sys.workspace = true
