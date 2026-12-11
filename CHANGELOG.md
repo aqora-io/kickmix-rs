@@ -24,6 +24,7 @@ together; this project follows [Semantic Versioning](https://semver.org).
     undecided, with a score and a summary.
   - `FailedShot` gives the registers before the first circuit and after
     `check`, and the verifier's reason.
+  - `Progress` gives the shots the run sets out to run.
 
 ## 0.1.1
 

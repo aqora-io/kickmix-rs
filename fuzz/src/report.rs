@@ -9,6 +9,9 @@ pub struct Progress {
     pub shots: u64,
     /// The shots that failed so far in this call.
     pub failed_shots: u64,
+    /// The shots this call sets out to run: those asked for, or fewer where
+    /// the verifier's plan ends. A run that stops early runs fewer.
+    pub total_shots: u64,
 }
 
 /// What [`fuzz`](crate::fuzz) found.

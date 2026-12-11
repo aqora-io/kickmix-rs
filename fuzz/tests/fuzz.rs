@@ -3,8 +3,8 @@ use std::ops::ControlFlow;
 use kickmix::{Angle, Circuit};
 use kickmix_fuzz::{
     Batch, CircuitSummary, Element, FailedShot, FuzzError, FuzzOptions, FuzzReport, Layout,
-    OperationCount, Outcome, Plan, RegisterInfo, Setup, Status, Totals, Verdict, Verifier,
-    VerifierError, conclude, fuzz,
+    OperationCount, Outcome, Plan, Progress, RegisterInfo, Setup, Status, Totals, Verdict,
+    Verifier, VerifierError, conclude, fuzz,
 };
 
 /// The 3-qubit increment from upstream's `kickmix_format.md`.
@@ -833,7 +833,7 @@ fn reports_progress_and_stops_on_break() {
         &mut increments(3),
         &options(1000),
         &mut |progress| {
-            seen.push((progress.shots, progress.failed_shots));
+            seen.push((progress.shots, progress.failed_shots, progress.total_shots));
             if progress.shots < 512 {
                 ControlFlow::Continue(())
             } else {
@@ -842,9 +842,23 @@ fn reports_progress_and_stops_on_break() {
         },
     )
     .unwrap();
-    assert_eq!(seen, [(256, 0), (512, 0)]);
+    assert_eq!(seen, [(256, 0, 1000), (512, 0, 1000)]);
     assert_eq!(report.shots, 512);
     assert!(report.stopped_early);
+
+    // A run asked for more shots than the plan sets out to run the plan.
+    let plan = Plan {
+        shots: Some(1000),
+        count_executed: false,
+    };
+    let mut seen = Vec::new();
+    let circuits = [circuit(INCREMENT), circuit(DECREMENT)];
+    let mut said = |progress: &Progress| {
+        seen.push((progress.shots, progress.total_shots));
+        ControlFlow::Continue(())
+    };
+    fuzz(&circuits, &mut round_trip(plan), &options(5000), &mut said).unwrap();
+    assert_eq!(seen.last(), Some(&(1000, 1000)));
 }
 
 /// Carry-less multiplication modulo `GF_MODULUS`: bit `k` is the coefficient of `x^k`.

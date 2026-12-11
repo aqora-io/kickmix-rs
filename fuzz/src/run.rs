@@ -185,6 +185,7 @@ pub fn fuzz(
         let stop = progress(&Progress {
             shots: report.shots,
             failed_shots: report.failed_shots,
+            total_shots: end - options.first_shot,
         });
         if stop.is_break()
             || options
