@@ -9,5 +9,5 @@ license = "Apache-2.0"
 repository = "https://github.com/aqora-io/kickmix-rs"
 
 [workspace.dependencies]
-kickmix = { path = "kickmix", version = "0.1.0" }
-kickmix-sys = { path = "sys", version = "0.1.0" }
+kickmix = { path = "kickmix", version = "0.1.1" }
+kickmix-sys = { path = "sys", version = "0.1.1" }
