@@ -5,11 +5,25 @@ together; this project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
-- `kickmix-fuzz`: `Verifier::configure` takes a `CircuitSummary` instead of
-  the registers alone. It also gives the circuit's qubit and bit counts, its
-  operation counts by type and its rotations (`Z_POW` above the T level),
-  and each `RegisterInfo` says which of its elements are qubits. Breaking:
-  every `Verifier` changes its `configure`.
+- `kickmix-fuzz`: a verifier drives the simulator and concludes. Breaking:
+  every `Verifier` is written anew.
+  - `fuzz` takes several circuits. For each batch the verifier's `check` is
+    given a `Batch`, on which it writes registers, applies any of the
+    circuits, and reads registers and phases back; scratch qubits are checked
+    after every circuit. `check` answers the failed shots and why.
+  - `configure` is told every circuit as a `CircuitSummary`: its registers
+    with their elements, its qubit and bit counts, and its
+    `OperationCounts`, where a type's count includes its conditional form,
+    also given apart, and `Z_POW` is counted by level of the Clifford
+    hierarchy. It is also given the seed, and answers a `Plan`: the shots of
+    the whole check and whether to count executed operations. A run never
+    goes past the plan, and `FuzzOptions::shots` may leave the number to it.
+  - The verifier keeps a tally, which `FuzzReport::tally` holds. `conclude`
+    configures a fresh verifier, merges the tallies of runs over
+    consecutive ranges, and answers its `Verdict`: passed, failed or
+    undecided, with a score and a summary.
+  - `FailedShot` gives the registers before the first circuit and after
+    `check`, and the verifier's reason.
 
 ## 0.1.1
 

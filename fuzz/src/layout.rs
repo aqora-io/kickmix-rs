@@ -1,32 +1,51 @@
 use std::ops::Range;
 
+/// An element of a register: a qubit or a classical bit, by its index in the
+/// circuit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Element {
+    /// The qubit with this index.
+    Qubit(u32),
+    /// The classical bit with this index.
+    Bit(u32),
+}
+
 /// A register as a verifier sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RegisterInfo {
     /// The register's name. A register the circuit leaves unnamed is called
     /// `r<k>`, `k` being its index.
     pub name: String,
-    /// The number of qubits and bits in the register.
-    pub bits: u32,
-    /// Which of its elements are qubits rather than classical bits, laid out
-    /// as a value of the register is: bit `i` of these little-endian words is
-    /// element `i`.
-    pub qubits: Vec<u64>,
+    /// Its elements, least significant first: element `i` is bit `i` of the
+    /// register's value.
+    pub elements: Vec<Element>,
 }
 
-/// Where each register sits in the `inputs` and `outputs` buffers of a
-/// [`Verifier`](crate::Verifier).
+impl RegisterInfo {
+    /// The number of qubits and bits in the register.
+    pub fn bits(&self) -> u32 {
+        // Element ids are 32 bits and distinct.
+        self.elements.len() as u32
+    }
+
+    /// Whether every element is a qubit.
+    pub fn holds_qubits(&self) -> bool {
+        (self.elements.iter()).all(|element| matches!(element, Element::Qubit(_)))
+    }
+
+    /// Whether every element is a classical bit.
+    pub fn holds_bits(&self) -> bool {
+        (self.elements.iter()).all(|element| matches!(element, Element::Bit(_)))
+    }
+}
+
+/// Where each register sits in the words of one shot, when a shot's registers
+/// are laid out one after the other.
 ///
-/// The buffers of a batch are laid out as follows:
-///
-/// | Buffer | Length in `u64` | Content |
-/// |---|---|---|
-/// | `inputs`, `outputs` | `shots × words_per_shot` | Shot by shot. Within a shot, the registers in circuit order. A register of `bits` bits takes `ceil(bits / 64)` little-endian words; its bit `i` is element `i` of its contents. |
-/// | `phases` | `shots × 2` | Per shot, the low then the high word of the phase, as [`Angle::to_bits`](kickmix::Angle::to_bits): a 128-bit fraction of a turn. |
-/// | `failed` | 4 | Bit `s % 64` of word `s / 64` is shot `s` of the batch. |
-///
-/// This layout is part of the crate's public interface: a verifier that lives
-/// behind another boundary can mirror it word for word.
+/// A register of `bits` bits takes `ceil(bits / 64)` little-endian words; its
+/// bit `i` is element `i` of its contents. A verifier that keeps whole shots,
+/// such as one that writes every register of a shot and reads them back,
+/// can use this layout for them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layout {
     /// Register `k` takes words `ends[k]..ends[k + 1]` of a shot.
@@ -39,21 +58,18 @@ impl Layout {
         let mut ends = vec![0];
         let mut end = 0;
         for register in registers {
-            end += (register.bits as usize).div_ceil(64);
+            end += (register.bits() as usize).div_ceil(64);
             ends.push(end);
         }
         Self { ends }
     }
 
-    /// The number of words one shot takes in `inputs` and in `outputs`.
+    /// The number of words one shot takes.
     pub fn words_per_shot(&self) -> usize {
         self.ends[self.ends.len() - 1]
     }
 
     /// The words of register `index` inside one shot.
-    ///
-    /// Shot `s` of a buffer is `buffer[s * words_per_shot..][..words_per_shot]`,
-    /// and this range indexes into that.
     ///
     /// # Panics
     ///
