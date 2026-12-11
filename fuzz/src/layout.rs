@@ -8,6 +8,10 @@ pub struct RegisterInfo {
     pub name: String,
     /// The number of qubits and bits in the register.
     pub bits: u32,
+    /// Which of its elements are qubits rather than classical bits, laid out
+    /// as a value of the register is: bit `i` of these little-endian words is
+    /// element `i`.
+    pub qubits: Vec<u64>,
 }
 
 /// Where each register sits in the `inputs` and `outputs` buffers of a

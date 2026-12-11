@@ -2,8 +2,8 @@ use std::ops::ControlFlow;
 
 use kickmix::{Angle, Circuit, OpKind};
 use kickmix_fuzz::{
-    FailedShot, FuzzError, FuzzOptions, FuzzReport, Layout, RegisterInfo, Setup, Verifier,
-    VerifierError, fuzz,
+    CircuitSummary, FailedShot, FuzzError, FuzzOptions, FuzzReport, Layout, RegisterInfo, Setup,
+    Verifier, VerifierError, fuzz,
 };
 
 /// The 3-qubit increment from upstream's `kickmix_format.md`.
@@ -48,10 +48,10 @@ where
 {
     fn configure(
         &mut self,
-        registers: &[RegisterInfo],
+        circuit: &CircuitSummary,
         _params: &str,
     ) -> Result<Setup, VerifierError> {
-        self.layout = Layout::new(registers);
+        self.layout = Layout::new(&circuit.registers);
         Ok(Setup::Accepted)
     }
 
@@ -324,12 +324,12 @@ fn a_rejected_circuit_does_not_run() {
     impl Verifier for Refuses {
         fn configure(
             &mut self,
-            registers: &[RegisterInfo],
+            circuit: &CircuitSummary,
             params: &str,
         ) -> Result<Setup, VerifierError> {
             Ok(Setup::Rejected(format!(
                 "{} registers, params {params}",
-                registers.len()
+                circuit.registers.len()
             )))
         }
         fn sample(
@@ -367,15 +367,11 @@ fn a_rejected_circuit_does_not_run() {
 }
 
 #[test]
-fn names_unnamed_registers_by_index() {
-    struct Records(Vec<RegisterInfo>);
+fn tells_the_verifier_what_the_circuit_is() {
+    struct Records(CircuitSummary);
     impl Verifier for Records {
-        fn configure(
-            &mut self,
-            registers: &[RegisterInfo],
-            _: &str,
-        ) -> Result<Setup, VerifierError> {
-            self.0 = registers.to_vec();
+        fn configure(&mut self, circuit: &CircuitSummary, _: &str) -> Result<Setup, VerifierError> {
+            self.0 = circuit.clone();
             Ok(Setup::Accepted)
         }
         fn sample(
@@ -400,15 +396,30 @@ fn names_unnamed_registers_by_index() {
     }
     let kmx = "APPEND_TO_REGISTER q0 r0
                REGISTER r0 \"named\"
+               APPEND_TO_REGISTER b0 r1
                APPEND_TO_REGISTER q1 r1
-               APPEND_TO_REGISTER b0 r1";
-    let mut verifier = Records(Vec::new());
+               CCX q0 q1 q2
+               Z_POW q0 0.25
+               Z_POW q0 0.125
+               Z_POW q0 0.0625 if b0";
+    let mut verifier = Records(CircuitSummary::default());
     run(kmx, &mut verifier, &options(1)).unwrap();
-    let info = |name: &str, bits| RegisterInfo {
+    let info = |name: &str, bits, qubits| RegisterInfo {
         name: name.to_owned(),
         bits,
+        qubits: vec![qubits],
     };
-    assert_eq!(verifier.0, [info("named", 1), info("r1", 2)]);
+    let summary = verifier.0;
+    // Unnamed registers are named by index; element 1 of `r1` is its qubit.
+    assert_eq!(
+        summary.registers,
+        [info("named", 1, 0b1), info("r1", 2, 0b10)]
+    );
+    assert_eq!((summary.num_qubits, summary.num_bits), (3, 1));
+    let counts = ["CCX", "Z_POW", "Z_POW_IF", "CX"].map(|name| summary.count(name));
+    assert_eq!(counts, [1, 2, 1, 0]);
+    // The T angle is not a rotation; an eighth and a sixteenth of a turn are.
+    assert_eq!(summary.rotations, 2);
 }
 
 #[test]
@@ -432,7 +443,7 @@ fn tells_errors_apart() {
 
     struct Fails;
     impl Verifier for Fails {
-        fn configure(&mut self, _: &[RegisterInfo], _: &str) -> Result<Setup, VerifierError> {
+        fn configure(&mut self, _: &CircuitSummary, _: &str) -> Result<Setup, VerifierError> {
             Ok(Setup::Accepted)
         }
         fn sample(
@@ -519,9 +530,10 @@ struct GfMul {
 impl Verifier for GfMul {
     fn configure(
         &mut self,
-        registers: &[RegisterInfo],
+        circuit: &CircuitSummary,
         _params: &str,
     ) -> Result<Setup, VerifierError> {
+        let registers = &circuit.registers;
         let layout = Layout::new(registers);
         let word_of = |name| {
             let index = registers

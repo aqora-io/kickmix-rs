@@ -3,6 +3,14 @@
 All notable changes to kickmix-rs are recorded here. The crates are versioned
 together; this project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- `kickmix-fuzz`: `Verifier::configure` takes a `CircuitSummary` instead of
+  the registers alone. It also gives the circuit's qubit and bit counts, its
+  operation counts by type and its rotations (`Z_POW` above the T level),
+  and each `RegisterInfo` says which of its elements are qubits. Breaking:
+  every `Verifier` changes its `configure`.
+
 ## 0.1.1
 
 - `kickmix-fuzz`: the fuzz loop sits behind a new `sim` feature, on by

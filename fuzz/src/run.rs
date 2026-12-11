@@ -1,10 +1,15 @@
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 
-use kickmix::{Angle, Circuit, OpStats, QubitId, QubitOrBit, Register, RegisterId, Simulator};
+use kickmix::{
+    Angle, Circuit, OpKind, OpStats, QubitId, QubitOrBit, Register, RegisterId, Simulator,
+};
 use sha2::{Digest, Sha256};
 
-use crate::{FailedShot, FuzzError, FuzzReport, Layout, Progress, RegisterInfo, Setup, Verifier};
+use crate::{
+    CircuitSummary, FailedShot, FuzzError, FuzzReport, Layout, Progress, RegisterInfo, Setup,
+    Verifier,
+};
 
 const BATCH: usize = Simulator::BATCH_SIZE;
 
@@ -68,9 +73,10 @@ pub fn fuzz(
         .ok_or_else(|| FuzzError::Options("first_shot + shots overflows".to_owned()))?;
 
     let registers = circuit.registers();
-    let infos = register_infos(&registers)?;
+    let summary = summarize(circuit, register_infos(&registers)?);
+    let infos = &summary.registers;
     let setup = verifier
-        .configure(&infos, &options.params)
+        .configure(&summary, &options.params)
         .map_err(FuzzError::Verifier)?;
     if let Setup::Rejected(reason) = setup {
         return Ok(FuzzReport {
@@ -79,7 +85,7 @@ pub fn fuzz(
         });
     }
 
-    let layout = Layout::new(&infos);
+    let layout = Layout::new(infos);
     let words = layout.words_per_shot();
     let scratch = scratch_qubits(circuit, &registers);
     let mut sim = if options.count_operations {
@@ -203,6 +209,12 @@ fn register_infos(registers: &[Register]) -> Result<Vec<RegisterInfo>, FuzzError
                 )));
             }
         }
+        let mut qubits = vec![0; register.contents.len().div_ceil(64)];
+        for (place, element) in register.contents.iter().enumerate() {
+            if let QubitOrBit::Qubit(_) = element {
+                qubits[place / 64] |= 1 << (place % 64);
+            }
+        }
         infos.push(RegisterInfo {
             name: if register.name.is_empty() {
                 format!("r{index}")
@@ -211,9 +223,28 @@ fn register_infos(registers: &[Register]) -> Result<Vec<RegisterInfo>, FuzzError
             },
             // The elements are distinct ids below 2^29, so there are fewer than 2^30.
             bits: register.contents.len() as u32,
+            qubits,
         });
     }
     Ok(infos)
+}
+
+/// What the verifier is told of `circuit`.
+fn summarize(circuit: &Circuit, registers: Vec<RegisterInfo>) -> CircuitSummary {
+    let stats = circuit.stats();
+    let operations = OpKind::ALL
+        .iter()
+        .map(|&kind| (kind.name().to_owned(), stats.count(kind)))
+        .filter(|(_, count)| *count > 0)
+        .collect();
+    CircuitSummary {
+        registers,
+        // Ids are below 2^29.
+        num_qubits: circuit.num_qubits() as u32,
+        num_bits: circuit.num_bits() as u32,
+        operations,
+        rotations: stats.num_z_pow(4..),
+    }
 }
 
 /// The qubits that are in no register.

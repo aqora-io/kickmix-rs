@@ -15,7 +15,7 @@ A [`Verifier`] is the task the circuit is checked against. It chooses the inputs
 use std::ops::ControlFlow;
 
 use kickmix::Circuit;
-use kickmix_fuzz::{FuzzOptions, RegisterInfo, Setup, Verifier, VerifierError, fuzz};
+use kickmix_fuzz::{CircuitSummary, FuzzOptions, Setup, Verifier, VerifierError, fuzz};
 
 /// Expects the one register to come out one higher than it went in, with no phase.
 struct Increment {
@@ -23,8 +23,8 @@ struct Increment {
 }
 
 impl Verifier for Increment {
-    fn configure(&mut self, registers: &[RegisterInfo], _params: &str) -> Result<Setup, VerifierError> {
-        match registers {
+    fn configure(&mut self, circuit: &CircuitSummary, _params: &str) -> Result<Setup, VerifierError> {
+        match &circuit.registers[..] {
             [register] if register.bits < 64 => {
                 self.mask = (1 << register.bits) - 1;
                 Ok(Setup::Accepted)
@@ -90,6 +90,7 @@ assert_eq!(report.failed_shots, 0);
 ## What the loop enforces
 
 - **Registers are the interface.** The verifier sees the circuit's registers in order. An unnamed register is called `r<k>`, `k` being its index. A qubit or bit that appears twice in the registers is an error.
+- **What else the verifier is told.** [`CircuitSummary`] gives, besides the registers, which of their elements are qubits and which classical bits, the circuit's qubit and bit counts, its operation counts by type, and its rotations: the `Z_POW` operations that are neither Clifford nor T. A task that forbids a gate, or wants a register of qubits, can refuse the circuit in `configure`.
 - **Scratch returns to zero.** A qubit in no register starts at zero and must read zero after the run. Classical bits in no register are ignored.
 - **Widths.** Bits above a register's width are cleared before the inputs are written, and the verifier's `check` sees them cleared.
 - **Call order.** `configure` once, then `sample` and `check` for each batch, in shot order.
