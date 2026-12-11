@@ -37,8 +37,9 @@ impl Simulator {
     }
 
     /// A simulator that also counts the operations each shot executes, for
-    /// [`add_executed`](Self::add_executed). Counting makes it several times
-    /// slower.
+    /// [`add_executed`](Self::add_executed). An operation that runs in every
+    /// shot of the batch is counted with one addition; one that runs in only
+    /// some, under a condition, costs about as much again to count as to run.
     pub fn with_counting(seed: u64) -> Self {
         Self::build(seed, true)
     }

@@ -527,18 +527,23 @@ void Simulator::add_executed(size_t shots, rust::Slice<uint64_t> ops, rust::Slic
     if (ops.size() != sim->new_op_counters.size() || z_pow_levels.size() != sim->z_pow_level_counters.size()) {
         throw std::invalid_argument("the count buffers must hold 256 and 129 entries");
     }
+    // What ran in every lane ran in each shot; the rest is counted lane by
+    // lane.
+    auto total = [shots](const kickmix::PopCounter<Word> &counter) {
+        uint64_t sum = counter.every * shots;
+        if (counter.some) {
+            for (size_t k = 0; k < shots; k++) {
+                sum += counter.lanes.compute_total(k);
+            }
+        }
+        return sum;
+    };
     // Only real operation types are ever counted: `apply` throws on the rest.
     for (kickmix::OpType kind : kickmix::OP_TYPE_TABLE) {
-        const auto &counter = sim->new_op_counters[static_cast<uint8_t>(kind)];
-        for (size_t k = 0; k < shots; k++) {
-            ops[static_cast<uint8_t>(kind)] += counter.compute_total(k);
-        }
+        ops[static_cast<uint8_t>(kind)] += total(sim->new_op_counters[static_cast<uint8_t>(kind)]);
     }
     for (size_t level = 0; level < z_pow_levels.size(); level++) {
-        const auto &counter = sim->z_pow_level_counters[level];
-        for (size_t k = 0; k < shots; k++) {
-            z_pow_levels[level] += counter.compute_total(k);
-        }
+        z_pow_levels[level] += total(sim->z_pow_level_counters[level]);
     }
 }
 

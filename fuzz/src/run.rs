@@ -24,7 +24,8 @@ pub struct FuzzOptions {
     /// Passed to [`Verifier::configure`] untouched.
     pub params: String,
     /// Whether to count the operations each shot executes, as the plan may
-    /// also ask. Several times slower.
+    /// also ask. Slower by about as much as the conditional operations take to
+    /// run.
     pub count_operations: bool,
     /// Stop after the batch in which the failures exceed this.
     pub max_failures: Option<u64>,

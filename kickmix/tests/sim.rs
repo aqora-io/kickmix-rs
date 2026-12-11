@@ -229,6 +229,40 @@ fn counts_a_conditional_operation_where_it_ran() {
 }
 
 #[test]
+fn counts_each_operation_in_the_shots_it_ran_in() {
+    // CX runs in every shot and again in a condition block, X in the block
+    // and X_IF where b0 is set: the same kinds counted in every lane and in
+    // some.
+    let circuit = circuit(
+        "HMR q0 b0
+         CX q1 q2
+         X q3 if b0
+         PUSH_CONDITION if b0
+         CX q4 q5
+         X q6
+         POP_CONDITION
+         CCX q1 q2 q3",
+    );
+    let sim = run(Simulator::with_counting(5), &circuit);
+    let b0 = sim.bit_shots(BitId(0)).unwrap();
+    let set_below =
+        |shots: usize| -> u64 { (0..shots).map(|k| (b0[k / 64] >> (k % 64)) & 1).sum() };
+    assert!(0 < set_below(SHOTS) && set_below(SHOTS) < 256);
+    for shots in [SHOTS, 100] {
+        let mut executed = OpStats::default();
+        sim.add_executed(shots, &mut executed).unwrap();
+        let (every, set) = (shots as u64, set_below(shots));
+        assert_eq!(executed.count(OpKind::Hmr), every);
+        assert_eq!(executed.count(OpKind::Cx), every + set, "{shots}");
+        assert_eq!(executed.count(OpKind::XIf), set);
+        assert_eq!(executed.count(OpKind::X), set);
+        assert_eq!(executed.count(OpKind::PushCondition), every);
+        assert_eq!(executed.count(OpKind::PopCondition), every);
+        assert_eq!(executed.count(OpKind::Ccx), every);
+    }
+}
+
+#[test]
 fn executed_equals_written_without_conditions() {
     let circuit = circuit(
         "INFO_TAG \"start\"

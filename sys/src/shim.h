@@ -10,7 +10,69 @@
 #include "kickmix/circuit/circuit.h"
 #include "kickmix/sim/sim.h"
 #include "kickmix/simd/simd.h"
+#include "kickmix/util/pop_counter.h"
 #include "rust/cxx.h"
+
+namespace kickmix_rs {
+
+/// The word of upstream's per-lane counter, as a type of its own: a
+/// `PopCounter<Lanes>` is upstream's counter, not the one below.
+struct Lanes : kickmix::b256 {};
+
+/// Whether `word` is all ones.
+inline bool every_lane(const kickmix::b256 &word) {
+#ifdef __AVX__
+    return _mm256_testc_si256(word.v, _mm256_set1_epi64x(-1));
+#else
+    return (word.u64(0) & word.u64(1) & word.u64(2) & word.u64(3)) == UINT64_MAX;
+#endif
+}
+
+}  // namespace kickmix_rs
+
+namespace kickmix {
+
+/// The executed-operation counter of `Sim<b256, true>`, in place of
+/// upstream's, with upstream's totals.
+///
+/// Upstream counts every operation in each of the 256 lanes with a
+/// bit-sliced counter, which costs about as much as an operation runs. Most
+/// operations run in every lane, unconditionally: each adds one to `every`,
+/// and only the others go to upstream's per-lane counter. Declared before
+/// `Simulator` below instantiates `Sim<b256, true>`, and seen by every file
+/// that does, as only this header's includers do.
+template <>
+struct PopCounter<b256> {
+    /// The increments whose mask held in every lane.
+    uint64_t every = 0;
+    /// Whether `lanes` counted anything since the last `clear`.
+    bool some = false;
+    /// The increments of the other masks, lane by lane.
+    PopCounter<kickmix_rs::Lanes> lanes{};
+
+    void clear() {
+        every = 0;
+        if (some) {
+            lanes.clear();
+            some = false;
+        }
+    }
+
+    inline uint64_t compute_total(size_t k) const {
+        return every + (some ? lanes.compute_total(k) : 0);
+    }
+
+    inline void masked_increments(const b256 &mask) {
+        if (kickmix_rs::every_lane(mask)) {
+            every++;
+        } else {
+            lanes.masked_increments(kickmix_rs::Lanes{mask});
+            some = true;
+        }
+    }
+};
+
+}  // namespace kickmix
 
 namespace kickmix_rs {
 
