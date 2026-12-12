@@ -121,6 +121,7 @@ where
     fn configure(
         &mut self,
         circuits: &[CircuitSummary],
+        _data: Option<&[u8]>,
         _params: &str,
         _seed: &[u8; 32],
     ) -> Result<Setup, VerifierError> {
@@ -200,6 +201,7 @@ where
     fn configure(
         &mut self,
         _: &[CircuitSummary],
+        _: Option<&[u8]>,
         _: &str,
         _: &[u8; 32],
     ) -> Result<Setup, VerifierError> {
@@ -421,7 +423,8 @@ fn split_runs_merge_to_the_whole() {
         }
         let circuits = [circuit(INCREMENT_HMR)];
         let mut fresh = picky_increments();
-        let verdict = conclude(&circuits, &mut fresh, "", &[7; 32], &tallies, &totals).unwrap();
+        let verdict =
+            conclude(&circuits, &mut fresh, None, "", &[7; 32], &tallies, &totals).unwrap();
         (totals, verdict)
     };
 
@@ -469,11 +472,12 @@ fn a_rejected_circuit_does_not_run() {
         fn configure(
             &mut self,
             circuits: &[CircuitSummary],
+            data: Option<&[u8]>,
             params: &str,
             _: &[u8; 32],
         ) -> Result<Setup, VerifierError> {
             Ok(Setup::Rejected(format!(
-                "{} registers, params {params}",
+                "{} registers, data {data:?}, params {params}",
                 circuits[0].registers.len()
             )))
         }
@@ -491,6 +495,7 @@ fn a_rejected_circuit_does_not_run() {
         }
     }
     let options = FuzzOptions {
+        data: Some(vec![1, 2]),
         params: "abc".to_owned(),
         ..options(4096)
     };
@@ -498,7 +503,7 @@ fn a_rejected_circuit_does_not_run() {
     assert_eq!(
         report,
         FuzzReport {
-            rejected: Some("1 registers, params abc".to_owned()),
+            rejected: Some("1 registers, data Some([1, 2]), params abc".to_owned()),
             ..FuzzReport::default()
         }
     );
@@ -511,6 +516,7 @@ fn tells_the_verifier_what_the_circuits_are() {
         fn configure(
             &mut self,
             circuits: &[CircuitSummary],
+            _: Option<&[u8]>,
             _: &str,
             seed: &[u8; 32],
         ) -> Result<Setup, VerifierError> {
@@ -781,6 +787,7 @@ fn concluding_needs_a_tally_and_a_finite_score() {
         fn configure(
             &mut self,
             _: &[CircuitSummary],
+            _: Option<&[u8]>,
             _: &str,
             _: &[u8; 32],
         ) -> Result<Setup, VerifierError> {
@@ -810,6 +817,7 @@ fn concluding_needs_a_tally_and_a_finite_score() {
         conclude(
             &circuits,
             &mut Scores(score),
+            None,
             "",
             &[0; 32],
             tallies,
@@ -897,6 +905,7 @@ fn gf_mul_task() -> impl Verifier {
         fn configure(
             &mut self,
             circuits: &[CircuitSummary],
+            _: Option<&[u8]>,
             _: &str,
             seed: &[u8; 32],
         ) -> Result<Setup, VerifierError> {
@@ -1003,6 +1012,7 @@ fn verifies_the_python_packages_multiplier() {
         let verdict = conclude(
             &circuits,
             &mut gf_mul_task(),
+            None,
             "",
             &[3; 32],
             &tallies,

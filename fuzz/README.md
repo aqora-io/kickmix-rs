@@ -30,6 +30,7 @@ impl Verifier for Increment {
     fn configure(
         &mut self,
         circuits: &[CircuitSummary],
+        _data: Option<&[u8]>,
         _params: &str,
         _seed: &[u8; 32],
     ) -> Result<Setup, VerifierError> {
@@ -101,7 +102,7 @@ assert_eq!(report.shots, 8);
 assert_eq!(report.failed_shots, 0);
 
 let tallies = [report.tally.as_str()];
-let verdict = conclude(&circuits, &mut Increment::default(), "", &options.seed, &tallies, &report.totals())?;
+let verdict = conclude(&circuits, &mut Increment::default(), None, "", &options.seed, &tallies, &report.totals())?;
 assert_eq!(verdict.status, Status::Passed);
 # Ok::<(), kickmix_fuzz::FuzzError>(())
 ```

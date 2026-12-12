@@ -18,6 +18,9 @@ together; this project follows [Semantic Versioning](https://semver.org).
     hierarchy. It is also given the seed, and answers a `Plan`: the shots of
     the whole check and whether to count executed operations. A run never
     goes past the plan, and `FuzzOptions::shots` may leave the number to it.
+  - `configure` is also given the run's data, bytes that are neither
+    circuit nor params, such as what a submission scores against:
+    `FuzzOptions::data`, and an argument of `conclude`.
   - The verifier keeps a tally, which `FuzzReport::tally` holds. `conclude`
     configures a fresh verifier, merges the tallies of runs over
     consecutive ranges, and answers its `Verdict`: passed, failed or

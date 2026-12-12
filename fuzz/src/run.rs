@@ -22,6 +22,8 @@ pub struct FuzzOptions {
     /// never goes past the plan.
     pub shots: Option<u64>,
     /// Passed to [`Verifier::configure`] untouched.
+    pub data: Option<Vec<u8>>,
+    /// Passed to [`Verifier::configure`] untouched.
     pub params: String,
     /// Whether to count the operations each shot executes, as the plan may
     /// also ask. Slower by about as much as the conditional operations take to
@@ -77,7 +79,12 @@ pub fn fuzz(
     }
     let summaries = summarize(circuits)?;
     let setup = verifier
-        .configure(&summaries, &options.params, &options.seed)
+        .configure(
+            &summaries,
+            options.data.as_deref(),
+            &options.params,
+            &options.seed,
+        )
         .map_err(FuzzError::Verifier)?;
     let plan = match setup {
         Setup::Accepted(plan) => plan,
@@ -217,13 +224,15 @@ pub fn fuzz(
 pub fn conclude(
     circuits: &[Circuit],
     verifier: &mut dyn Verifier,
+    data: Option<&[u8]>,
     params: &str,
     seed: &[u8; 32],
     tallies: &[&str],
     totals: &Totals,
 ) -> Result<Verdict, FuzzError> {
     let summaries = summarize(circuits)?;
-    let setup = (verifier.configure(&summaries, params, seed)).map_err(FuzzError::Verifier)?;
+    let setup =
+        (verifier.configure(&summaries, data, params, seed)).map_err(FuzzError::Verifier)?;
     if let Setup::Rejected(reason) = setup {
         return Err(FuzzError::Verifier(
             format!("refused the circuits it had taken: {reason}").into(),

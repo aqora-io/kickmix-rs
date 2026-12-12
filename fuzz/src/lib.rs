@@ -172,16 +172,17 @@ pub trait Batch {
 /// then `merge` over the tallies of consecutive runs, then `conclude`.
 ///
 /// For runs to repeat and split, `check`'s answer for a shot may depend on
-/// the shot's number, the seed, the circuits and the params, and on nothing
-/// else. What depends on several shots goes in the tally: a fold over the
+/// the shot's number, the seed, the circuits, the data and the params, and on
+/// nothing else. What depends on several shots goes in the tally: a fold over the
 /// batches in shot order, which `merge` continues from the tallies of two
 /// consecutive ranges, and which must not depend on where a range was split.
 pub trait Verifier {
-    /// Reads what the circuits are and the run's `params`. The seed is the
-    /// run's, for the inputs the verifier draws.
+    /// Reads what the circuits are, the run's `data`, if it has any, and its
+    /// `params`. The seed is the run's, for the inputs the verifier draws.
     fn configure(
         &mut self,
         circuits: &[CircuitSummary],
+        data: Option<&[u8]>,
         params: &str,
         seed: &[u8; 32],
     ) -> Result<Setup, VerifierError>;
