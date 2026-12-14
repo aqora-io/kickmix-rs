@@ -3,7 +3,7 @@
 All notable changes to kickmix-rs are recorded here. The crates are versioned
 together; this project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0
 
 - `kickmix-fuzz`: a verifier drives the simulator and concludes. Breaking:
   every `Verifier` is written anew.
@@ -28,6 +28,10 @@ together; this project follows [Semantic Versioning](https://semver.org).
   - `FailedShot` gives the registers before the first circuit and after
     `check`, and the verifier's reason.
   - `Progress` gives the shots the run sets out to run.
+- `kickmix-sys`: counting executed operations costs less. An operation that
+  runs in every shot of a batch is counted with one addition; only one that
+  runs under a condition is still counted shot by shot. The counts are the
+  same.
 
 ## 0.1.1
 
